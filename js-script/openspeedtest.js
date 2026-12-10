@@ -26,6 +26,7 @@ const MODE = arg.mode || "下载+上传";
 const DURATION = Math.max(3, Number(arg.duration) || 5);
 const THREADS = Math.min(8, Math.max(1, Number(arg.threads) || 4));
 const MAX_MB = Math.max(8, Number(arg.maxMB) || 64);
+const SHOW_GEO = arg.showGeo !== false;
 const CUSTOM_URL = (typeof arg.testUrl === "string" && /^https?:\/\//.test(arg.testUrl.trim())) ? arg.testUrl.trim() : "";
 let sourceName = SOURCES[arg.source] ? arg.source : "Apple CDN";
 let SRC = SOURCES[sourceName];
@@ -136,7 +137,13 @@ function latency(chainIdx, cb) {
   let lastErr = null;
   (function once(n) {
     if (n <= 0) {
-      if (samples.length) return cb(Math.min.apply(null, samples), null);
+      if (samples.length) {
+        const avg = Math.round(samples.reduce(function (a, b) { return a + b; }, 0) / samples.length);
+        let jitter = 0;
+        for (let i = 1; i < samples.length; i++) jitter += Math.abs(samples[i] - samples[i - 1]);
+        jitter = samples.length > 1 ? Math.round(jitter / (samples.length - 1)) : 0;
+        return cb({ avg: avg, min: Math.min.apply(null, samples), max: Math.max.apply(null, samples), jitter: jitter }, null);
+      }
       console.log("[节点测速] " + sourceName + (schemeDowngraded ? "(http)" : "") + " 不通（" + String(lastErr).slice(0, 60) + "…），切换测速源");
       if (CUSTOM_URL) return cb(null, lastErr);
       return latency(chainIdx + 1, cb);
@@ -145,7 +152,7 @@ function latency(chainIdx, cb) {
       if (!err) samples.push(ms); else lastErr = err;
       once(n - 1);
     });
-  })(2);
+  })(3);
 }
 
 // 预热：单路小块跑满 WARMUP_MS，不计入成绩，但计入预算
@@ -204,15 +211,46 @@ function measure(isDownload, cb) {
   for (let i = 0; i < THREADS; i++) setTimeout(worker, i * 150); // 错峰启动
 }
 
+function flagOf(code) {
+  if (!code || code.length !== 2) return "🌐";
+  return code.toUpperCase().replace(/./g, function (ch) {
+    return String.fromCodePoint(127397 + ch.charCodeAt(0));
+  });
+}
+let geoInfo = null, geoReady = false;
+const geoWaiters = [];
+function geoDone() {
+  geoReady = true;
+  while (geoWaiters.length) geoWaiters.shift()();
+}
+function fetchGeo(scheme) {
+  if (!SHOW_GEO) return geoDone();
+  const params = baseParams();
+  params.url = scheme + "://www.cloudflare.com/cdn-cgi/trace";
+  params["binary-mode"] = false;
+  params.timeout = 4000;
+  $httpClient.get(params, function (err, resp, data) {
+    if (err || !resp || resp.status !== 200 || !data) {
+      if (scheme === "https") return fetchGeo("http");
+      return geoDone();
+    }
+    const ip = (String(data).match(/^ip=(.+)$/m) || [])[1];
+    const loc = (String(data).match(/^loc=(.+)$/m) || [])[1];
+    if (ip || loc) geoInfo = { ip: (ip || "").trim(), loc: (loc || "").trim() };
+    geoDone();
+  });
+}
+
 // ---- 主流程 ----
 console.log("[节点测速] 模式 " + MODE + " · 源 " + (CUSTOM_URL ? "自定义" : sourceName) + " · 每项 " + DURATION + " 秒 · " + THREADS + " 连接 · 预算 " + MAX_MB + " MB" + (NODE ? " · 节点 " + NODE : " · 当前分流"));
 const startChain = CUSTOM_URL ? 0 : Math.max(0, FALLBACK_CHAIN.indexOf(sourceName));
+fetchGeo("https");
 latency(startChain, function (lat, latErr) {
   if (lat === null) {
     return finish(["测速失败：连不上测速服务器", "错误：" + String(latErr).slice(0, 100),
       NODE ? "节点 " + NODE + " 可能不通，换个节点试试" : "当前分流命中的策略可能不通，或从节点入口运行指定节点"], "连接失败");
   }
-  console.log("[节点测速] 延迟 " + lat + " ms · 源 " + sourceName + (schemeDowngraded ? "(http)" : ""));
+  console.log("[节点测速] 延迟 " + lat.avg + " ms · 源 " + sourceName + (schemeDowngraded ? "(http)" : ""));
   const wantDown = MODE !== "仅上传" || CUSTOM_URL;
   const wantUp = MODE !== "仅下载" && !CUSTOM_URL;
 
@@ -231,16 +269,24 @@ latency(startChain, function (lat, latErr) {
   budgetLeft = perDirection;
   warmup(true, function () {
     measure(true, function (err, bytes, ms) {
-      if (err) return finish(["延迟 " + lat + " ms", "下载测速失败：" + String(err).slice(0, 100)], "下载失败");
+      if (err) return finish(["延迟 " + lat.avg + " ms", "下载测速失败：" + String(err).slice(0, 100)], "下载失败");
       doUpload(mbps(bytes, ms), bytes);
     });
   });
 });
 
 function report(lat, down, up, downBytes, upBytes) {
+  if (SHOW_GEO && !geoReady) {
+    // 落地查询还没回来就等它，最多等 1.5 秒
+    let waited = false;
+    const go = function () { if (!waited) { waited = true; report(lat, down, up, downBytes, upBytes); } };
+    geoWaiters.push(go);
+    setTimeout(go, 1500);
+    return;
+  }
   const lines = [];
-  if (down !== null) lines.push("下载 " + fmt(down) + " Mbps");
-  if (MODE !== "仅下载" && !CUSTOM_URL) lines.push("上传 " + (up === null ? "测速失败" : fmt(up) + " Mbps"));
+  if (down !== null) lines.push("下载 " + fmt(down) + " Mbps（" + (down / 8).toFixed(1) + " MB/s）");
+  if (MODE !== "仅下载" && !CUSTOM_URL) lines.push("上传 " + (up === null ? "测速失败" : fmt(up) + " Mbps（" + (up / 8).toFixed(1) + " MB/s）"));
   let where = NODE ? NODE + (PROTOCOL ? "（" + PROTOCOL + "）" : "") : "";
   if (!where) {
     try {
@@ -248,7 +294,8 @@ function report(lat, down, up, downBytes, upBytes) {
       where = cfg.final ? "当前分流 · FINAL " + cfg.final : "当前分流";
     } catch (e) { where = "当前分流"; }
   }
-  lines.push("延迟 " + lat + " ms · " + where);
+  lines.push("延迟 " + lat.avg + " ms（抖动 ±" + lat.jitter + " · " + lat.min + "~" + lat.max + "）· " + where);
+  if (geoInfo) lines.push("出口 " + flagOf(geoInfo.loc) + " " + geoInfo.loc + (geoInfo.ip ? " · " + geoInfo.ip : ""));
   lines.push("源 " + (CUSTOM_URL ? "自定义地址" : sourceName + (schemeDowngraded ? "（http 降级）" : "")) + " · 用量 ↓" + (downBytes / 1e6).toFixed(1) + " MB ↑" + (upBytes / 1e6).toFixed(1) + " MB · 总用时 " + ((Date.now() - START) / 1000).toFixed(1) + " 秒");
   try {
     const key = "speedtest:" + (NODE || "current");
