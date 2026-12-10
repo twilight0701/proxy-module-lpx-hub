@@ -1,0 +1,7 @@
+#!name=OpenSpeedTest 测速@twilight0701
+#!desc=用 openspeedtest.com 测当前节点的延迟、下载和上传速度，结果走通知。在「脚本」页手动运行，或从节点/策略组入口运行测指定节点。
+#!author=twilight0701
+#!homepage=https://github.com/twilight0701/proxy-module-lpx-hub
+
+[Script]
+generic script-path=https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js, tag=OpenSpeedTest 测速, img-url=speedometer.system, timeout=90, enable=true
