@@ -1,5 +1,5 @@
 #!name = 节点测速@twilight0701
-#!desc = 测单个节点的延迟、下载和上传速度（预热+固定时长多线程，参考 Throne/Surge 成熟测速方式）。从节点/策略组入口运行即测该节点，无需插件内设置；测速源失败自动切换。
+#!desc = 轻量测速（NetSpeed 方式）：固定大小单请求测下载/上传 + generate_204 延迟。从节点/策略组入口运行即测该节点，无需插件内设置。
 #!author = twilight0701
 #!homepage = https://github.com/twilight0701/proxy-module-lpx-hub
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png
@@ -9,15 +9,12 @@
 #!tag = 工具,测速
 
 [Argument]
-mode = select,"下载+上传","仅下载","仅上传",type=string,tag=测速模式
-source = select,"Apple CDN","Cloudflare","OpenSpeedTest",type=string,tag=测速源,desc=Apple 失败自动切 Cloudflare 再降 http；OpenSpeedTest 用下方服务器地址（官方端点已失效，自建可用）
+source = select,"Cloudflare","Apple CDN","OpenSpeedTest",type=string,tag=测速源,desc=OpenSpeedTest 用下方服务器地址（官方端点已失效，自建可用）
 server = input,"https://openspeedtest.com",type=string,tag=OpenSpeedTest 服务器地址,desc=仅测速源选 OpenSpeedTest 时生效，末尾不带斜杠
-duration = select,5,10,15,type=number,tag=每项时长(秒),desc=不含 2 秒预热；越久越准也越费流量
-threads = select,4,1,2,6,type=number,tag=并发连接数
-maxMB = select,64,16,128,256,type=number,tag=总流量预算(MB),desc=下载+上传+预热合计上限
-node = input,"",type=string,tag=指定节点或策略组,desc=留空用入口节点；填写后以此为准，直连填 DIRECT
+mb = select,5,3,10,20,type=number,tag=每项测速大小(MB),desc=越大越准也越费流量；快节点建议 10~20，慢节点 3~5
+upload = switch,true,type=boolean,tag=测上传,desc=关掉只测下载和延迟，省一半流量
 showGeo = switch,true,type=boolean,tag=检测落地国家与IP,desc=测速时附带显示节点出口国家与 IP
-testUrl = input,"",type=string,tag=自定义下载地址,desc=留空用测速源；填了则只测这个地址的下载（须支持 Range）
+node = input,"",type=string,tag=指定节点或策略组,desc=留空用入口节点；填写后以此为准，直连填 DIRECT
 
 [Script]
-generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${source}, ${server}, ${duration}, ${threads}, ${maxMB}, ${node}, ${showGeo}, ${testUrl}}) with tag="节点测速", img_url="https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png", timeout=180
+generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${source}, ${server}, ${mb}, ${upload}, ${showGeo}, ${node}}) with tag="节点测速", img_url="https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png", timeout=180
