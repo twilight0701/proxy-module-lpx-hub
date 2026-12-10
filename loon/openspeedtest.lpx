@@ -1,6 +1,7 @@
 #!name = 节点测速@twilight0701
 #!desc = 测单个节点的延迟、下载和上传速度（固定时长多线程，参考 Throne 测速方式，服务器为 Cloudflare）。从节点/策略组入口运行即测该节点，无需插件内设置；在「脚本」页直接运行则测当前分流命中的策略。
 #!author = twilight0701
+#!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png
 #!homepage = https://github.com/twilight0701/proxy-module-lpx-hub
 #!source = 8951e12d4c78316c55e31df7be43d17a20d0aa3762d6a4cbcb34fa33157eaf61
 #!loon_version = 3.5.1(983)
@@ -14,4 +15,4 @@ threads = select,4,1,2,6,type=number,tag=并发连接数
 testUrl = input,"",type=string,tag=自定义下载地址,desc=留空用 Cloudflare 测速服务器；填了则只测这个地址的下载（类似 Throne 的 Simple Download）
 
 [Script]
-generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${duration}, ${threads}, ${testUrl}}) with tag="节点测速", img_url="speedometer.system", timeout=180
+generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${duration}, ${threads}, ${testUrl}}) with tag="节点测速", img_url="https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png", timeout=180

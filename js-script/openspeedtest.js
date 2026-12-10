@@ -21,7 +21,8 @@ const CUSTOM_URL = (typeof arg.testUrl === "string" && /^https?:\/\//.test(arg.t
 let NODE = null;
 try {
   const p = (typeof $environment !== "undefined" && $environment && $environment.params) || null;
-  if (p) NODE = p.node || p.policyGroup || null;
+  if (typeof p === "string") NODE = p;
+  else if (p) NODE = p.node || (p.nodeInfo && p.nodeInfo.name) || p.policyGroup || null;
 } catch (e) {}
 
 const START = Date.now();
@@ -100,7 +101,7 @@ function downloadTest(cb) {
           return done();
         }
         total += bytes;
-        if (ms < 250 && chunk < 8 * 1024 * 1024) chunk *= 2;
+        if (ms < 250 && chunk < 4 * 1024 * 1024) chunk *= 2;
         else if (ms > 1500 && chunk > 256 * 1024) chunk = Math.floor(chunk / 2);
         loop();
       });
