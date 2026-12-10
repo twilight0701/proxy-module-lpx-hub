@@ -44,7 +44,8 @@ function finish(lines, subtitle) {
   const content = lines.join("\n");
   console.log("[节点测速]\n" + content);
   $notification.post("节点测速", subtitle, content);
-  $done();
+  // Generic 脚本返回 {title, content} 供入口界面弹窗展示，空 $done() 会弹 empty content
+  $done({ title: "节点测速", content: content });
 }
 
 // 单次下载 chunk 字节，回调 (err, bytes, ms)
