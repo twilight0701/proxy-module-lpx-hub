@@ -1,7 +1,21 @@
-#!name=OpenSpeedTest 测速@twilight0701
-#!desc=用 openspeedtest.com 测当前节点的延迟、下载和上传速度，结果走通知。在「脚本」页手动运行，或从节点/策略组入口运行测指定节点。
-#!author=twilight0701
-#!homepage=https://github.com/twilight0701/proxy-module-lpx-hub
+#!name = OpenSpeedTest 测速@twilight0701
+#!desc = 用 OpenSpeedTest 服务器测节点延迟、下载和上传速度（固定时长多线程，参考 Throne 测速方式）。在「脚本」页手动运行，或从节点/策略组入口运行测指定节点。启用时请给 PROXY 策略选你的代理策略组。
+#!author = twilight0701
+#!homepage = https://github.com/twilight0701/proxy-module-lpx-hub
+#!source = 8951e12d4c78316c55e31df7be43d17a20d0aa3762d6a4cbcb34fa33157eaf61
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-10
+#!tag = 工具,测速
+
+[Argument]
+mode = select,"下载+上传","仅下载","仅上传",type=string,tag=测速模式
+duration = select,5,10,15,type=number,tag=每项时长(秒),desc=下载和上传各测这么久，越久越准也越费流量
+threads = select,4,1,2,6,type=number,tag=并发连接数
+testUrl = input,"",type=string,tag=自定义下载地址,desc=留空用 OpenSpeedTest 服务器；填了则只测这个地址的下载（类似 Throne 的 Simple Download）
+
+[Rule]
+DOMAIN-SUFFIX,cachefly.net,PROXY
+DOMAIN-SUFFIX,openspeedtest.com,PROXY
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js, tag=OpenSpeedTest 测速, img-url=speedometer.system, timeout=90, enable=true
+generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${duration}, ${threads}, ${testUrl}}) with tag="OpenSpeedTest 测速", img_url="speedometer.system", timeout=180
