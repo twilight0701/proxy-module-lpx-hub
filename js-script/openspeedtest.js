@@ -177,9 +177,11 @@ function measure(isDownload, cb) {
   const deadline = Date.now() + DURATION * 1000;
   let total = 0, finished = 0, offset = 0, firstErr = null, lastLog = 0;
   const t0 = Date.now();
+  let lastSuccess = t0;
   const body = new Uint8Array(512 * 1024).fill(120);
   function done() {
-    if (++finished === THREADS) cb(total > 0 ? null : firstErr, total, Date.now() - t0);
+    // 尾包计时：按最后一块成功完成时刻算时长，不被收尾等待稀释
+    if (++finished === THREADS) cb(total > 0 ? null : firstErr, total, Math.max(1, lastSuccess - t0));
   }
   function worker() {
     let chunk = 512 * 1024;
@@ -196,6 +198,7 @@ function measure(isDownload, cb) {
         }
         total += bytes;
         budgetLeft -= bytes;
+        lastSuccess = Math.max(lastSuccess, Date.now());
         if (Date.now() - lastLog > 1000) {
           lastLog = Date.now();
           console.log("[节点测速] " + (isDownload ? "下载" : "上传") + "中… " + (total / 1e6).toFixed(1) + " MB · 约 " + fmt(mbps(total, Date.now() - t0)) + " Mbps");
