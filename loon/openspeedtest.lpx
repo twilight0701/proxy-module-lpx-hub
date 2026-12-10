@@ -10,7 +10,8 @@
 
 [Argument]
 mode = select,"下载+上传","仅下载","仅上传",type=string,tag=测速模式
-source = select,"Apple CDN","Cloudflare",type=string,tag=测速源,desc=失败时自动切换到另一个源
+source = select,"Apple CDN","Cloudflare","OpenSpeedTest",type=string,tag=测速源,desc=Apple 失败自动切 Cloudflare 再降 http；OpenSpeedTest 用下方服务器地址（官方端点已失效，自建可用）
+server = input,"https://openspeedtest.com",type=string,tag=OpenSpeedTest 服务器地址,desc=仅测速源选 OpenSpeedTest 时生效，末尾不带斜杠
 duration = select,5,10,15,type=number,tag=每项时长(秒),desc=不含 2 秒预热；越久越准也越费流量
 threads = select,4,1,2,6,type=number,tag=并发连接数
 maxMB = select,64,16,128,256,type=number,tag=总流量预算(MB),desc=下载+上传+预热合计上限
@@ -19,4 +20,4 @@ showGeo = switch,true,type=boolean,tag=检测落地国家与IP,desc=测速时附
 testUrl = input,"",type=string,tag=自定义下载地址,desc=留空用测速源；填了则只测这个地址的下载（须支持 Range）
 
 [Script]
-generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${source}, ${duration}, ${threads}, ${maxMB}, ${node}, ${showGeo}, ${testUrl}}) with tag="节点测速", img_url="https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png", timeout=180
+generic then script("https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/openspeedtest.js", {${mode}, ${source}, ${server}, ${duration}, ${threads}, ${maxMB}, ${node}, ${showGeo}, ${testUrl}}) with tag="节点测速", img_url="https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png", timeout=180

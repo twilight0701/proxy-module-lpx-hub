@@ -6,6 +6,8 @@
 //       节点名则以参数为准；在「脚本」页直接运行 = 测当前分流。
 // 注意：Loon $httpClient 的 timeout 单位是毫秒。
 
+const arg = (typeof $argument !== "undefined" && $argument && typeof $argument === "object") ? $argument : {};
+const OST_SERVER = String(arg.server || "https://openspeedtest.com").trim().replace(/\/+$/, "");
 const SOURCES = {
   "Apple CDN": {
     dl: "https://mensura.cdn-apple.com/api/v1/gm/large",
@@ -16,12 +18,19 @@ const SOURCES = {
     dl: "https://speed.cloudflare.com/__down?bytes=",
     ul: "https://speed.cloudflare.com/__up",
     range: false
+  },
+  // OpenSpeedTest 协议：/downloading Range 下载 + /upload 上传。
+  // 官方 openspeedtest.com 的这两个端点已失效（实测断连接），自建服务器可用。
+  "OpenSpeedTest": {
+    dl: OST_SERVER + "/downloading",
+    ul: OST_SERVER + "/upload",
+    range: true,
+    referer: OST_SERVER + "/"
   }
 };
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 // ---- 参数（来自插件 [Argument]，缺省值兜底）----
-const arg = (typeof $argument !== "undefined" && $argument && typeof $argument === "object") ? $argument : {};
 const MODE = arg.mode || "下载+上传";
 const DURATION = Math.max(3, Number(arg.duration) || 5);
 const THREADS = Math.min(8, Math.max(1, Number(arg.threads) || 4));
@@ -62,7 +71,7 @@ function fmt(n) { return n >= 100 ? n.toFixed(0) : n.toFixed(1); }
 function mbps(bytes, ms) { return ms > 0 ? (bytes * 8) / (ms / 1000) / 1e6 : 0; }
 
 function finish(lines, subtitle) {
-  const content = lines.join("\n");
+  const content = lines.filter(Boolean).join("\n");
   console.log("[节点测速]\n" + content);
   $notification.post("节点测速", subtitle, content, { clipboard: content });
   $done({ title: "节点测速", content: content });
@@ -75,8 +84,9 @@ function downloadChunk(offset, size, timeoutMs, cb) {
     params.url = CUSTOM_URL + (CUSTOM_URL.includes("?") ? "&" : "?") + "r=" + Math.random().toString(36).slice(2);
     params.headers.Range = "bytes=" + offset + "-" + (offset + size - 1);
   } else if (SRC.range) {
-    params.url = SRC.dl;
+    params.url = SRC.dl + (SRC.referer ? "?t=" + Date.now() + "_" + offset : "");
     params.headers.Range = "bytes=" + offset + "-" + (offset + size - 1);
+    if (SRC.referer) params.headers.Referer = SRC.referer;
   } else {
     params.url = SRC.dl + size;
   }
@@ -95,7 +105,8 @@ function downloadChunk(offset, size, timeoutMs, cb) {
 
 function uploadChunk(body, timeoutMs, cb) {
   const params = baseParams();
-  params.url = SRC.ul;
+  params.url = SRC.ul + (SRC.referer ? "?t=" + Date.now() : "");
+  if (SRC.referer) params.headers.Referer = SRC.referer;
   params.headers["Content-Type"] = "application/octet-stream";
   params.body = body;
   params.timeout = timeoutMs;
@@ -119,7 +130,7 @@ function uploadChunk(body, timeoutMs, cb) {
 }
 
 // 延迟：100KB 探测两次取较快；失败按 Apple→Cloudflare→Cloudflare http 链切换
-const FALLBACK_CHAIN = ["Apple CDN", "Cloudflare", "Cloudflare-http"];
+const FALLBACK_CHAIN = sourceName === "OpenSpeedTest" ? ["OpenSpeedTest"] : ["Apple CDN", "Cloudflare", "Cloudflare-http"];
 function latency(chainIdx, cb) {
   if (!CUSTOM_URL) {
     const step = FALLBACK_CHAIN[chainIdx];
@@ -251,6 +262,7 @@ fetchGeo("https");
 latency(startChain, function (lat, latErr) {
   if (lat === null) {
     return finish(["测速失败：连不上测速服务器", "错误：" + String(latErr).slice(0, 100),
+      sourceName === "OpenSpeedTest" ? "OpenSpeedTest 官方端点已失效（实测断连接）；把插件里的服务器地址换成自建 OpenSpeedTest，或测速源切回 Apple CDN" : null,
       NODE ? "节点 " + NODE + " 可能不通，换个节点试试" : "当前分流命中的策略可能不通，或从节点入口运行指定节点"], "连接失败");
   }
   console.log("[节点测速] 延迟 " + lat.avg + " ms · 源 " + sourceName + (schemeDowngraded ? "(http)" : ""));
