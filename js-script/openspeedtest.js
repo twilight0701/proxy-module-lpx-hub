@@ -8,8 +8,15 @@
 
 // openspeedtest.com 本站不提供测速文件，网页版实际用的是下面两个端点
 // （从其 /connect 接口返回的服务器列表确认），且必须带 Referer，否则 403。
-const DL_URL = "https://open.cachefly.net/downloading";
-const UL_URL = "https://upload.openspeedtest.com/upload";
+const DL_HOSTS = [
+  "https://open.cachefly.net/downloading",
+  "https://cachefly.cachefly.net/100mb.test"
+];
+const UL_HOSTS = [
+  "https://upload.openspeedtest.com/upload",
+  "https://uploadnj.openspeedtest.com/upload"
+];
+let DL_URL = DL_HOSTS[0];
 const REFERER = "https://openspeedtest.com/";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
@@ -89,10 +96,23 @@ function ping(times, acc, cb) {
 }
 
 let lastPingErr = null;
-ping(3, [], function (latency) {
-  if (latency === null) {
-    return finish(["测速失败：连不上测速服务器", "错误：" + lastPingErr, "检查节点是否可用，或换个节点再试"], "连接失败");
+function tryHosts(idx) {
+  if (idx >= DL_HOSTS.length) {
+    return finish(["测速失败：测速服务器全部超时", "错误：" + lastPingErr,
+      "去 Loon 请求记录里看 open.cachefly.net 走了哪个策略/节点",
+      "若走了 DIRECT 或死节点，换个节点入口运行再试"], "连接失败");
   }
+  DL_URL = DL_HOSTS[idx];
+  ping(2, [], function (latency) {
+    if (latency === null) {
+      console.log("[OpenSpeedTest] " + DL_URL + " 不通，换备用服务器…");
+      return tryHosts(idx + 1);
+    }
+    onLatency(latency);
+  });
+}
+tryHosts(0);
+function onLatency(latency) {
   console.log("[OpenSpeedTest] 延迟 " + latency + " ms，开始下载测速…");
 
   // 2) 探针：先拉 1MB 估速，再决定正式测速的数据量（目标约 6 秒）
@@ -124,7 +144,7 @@ ping(3, [], function (latency) {
       });
     })();
   });
-});
+}
 
 // 3) 上传：POST 一段数据到 /upload 计时
 function upload(latency, down) {
@@ -136,14 +156,26 @@ function upload(latency, down) {
   body = body.slice(0, size);
 
   const params = reqParams({
-    url: UL_URL + "?r=" + Math.random().toString(36).slice(2),
+    url: UL_HOSTS[0] + "?r=" + Math.random().toString(36).slice(2),
     headers: { "User-Agent": UA, "Content-Type": "application/octet-stream", Referer: REFERER },
     body: body,
     timeout: 40
   });
   const t0 = Date.now();
   $httpClient.post(params, function (err, resp) {
-    const ms = Date.now() - t0;
+    if ((err || !resp || resp.status < 200 || resp.status >= 300) && !upload.retried) {
+      upload.retried = true;
+      console.log("[OpenSpeedTest] 上传主服务器失败，换备用…");
+      params.url = UL_HOSTS[1] + "?r=" + Math.random().toString(36).slice(2);
+      const t1 = Date.now();
+      return $httpClient.post(params, function (err2, resp2) {
+        report(latency, down, err2, resp2, Date.now() - t1, size);
+      });
+    }
+    report(latency, down, err, resp, Date.now() - t0, size);
+  });
+}
+function report(latency, down, err, resp, ms, size) {
     const ok = !err && resp && resp.status >= 200 && resp.status < 300;
     const up = ok ? fmtMbps(size, ms) : null;
     const lines = [
@@ -153,5 +185,4 @@ function upload(latency, down) {
       "服务器 openspeedtest.com · 总用时 " + ((Date.now() - START) / 1000).toFixed(1) + " 秒"
     ];
     finish(lines, "↓ " + fmt(down) + " Mbps · ↑ " + (up === null ? "—" : fmt(up) + " Mbps"));
-  });
 }
