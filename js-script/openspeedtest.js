@@ -63,10 +63,12 @@ function downloadChunk(offset, size, timeoutMs, cb) {
   const t0 = Date.now();
   $httpClient.get(params, function (err, resp, data) {
     const ms = Date.now() - t0;
-    if (err || !resp || (resp.status !== 200 && resp.status !== 206)) {
+    if (err || !resp || resp.status < 200 || resp.status >= 300) {
       return cb(err || ("HTTP " + (resp && resp.status)), 0, ms);
     }
-    cb(null, data ? data.length : 0, ms);
+    const got = data ? data.length : 0;
+    if (got === 0) return cb("HTTP " + resp.status + " 空响应", 0, ms);
+    cb(null, got, ms);
   });
 }
 
@@ -84,7 +86,7 @@ function latency(cb) {
       }
       return cb(null, lastErr);
     }
-    downloadChunk(0, 1, 8000, function (err, bytes, ms) {
+    downloadChunk(0, 100000, 8000, function (err, bytes, ms) {
       if (!err) samples.push(ms); else lastErr = err;
       once(n - 1);
     });
