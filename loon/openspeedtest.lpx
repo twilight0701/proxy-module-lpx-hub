@@ -9,7 +9,7 @@
 #!tag = 工具,测速
 
 [Argument]
-mb = select,5,3,10,20,type=number,tag=每项测速大小(MB),desc=越大越准也越费流量；快节点建议 10~20，慢节点 3~5
+mb = select,3,1,2,4,type=number,tag=每项测速大小(MB),desc=NetSpeed 实测脚本内存上限 4MB；越大越准也越费流量
 upload = switch,true,type=boolean,tag=测上传,desc=关掉只测下载和延迟，省一半流量
 showGeo = switch,true,type=boolean,tag=检测落地国家与IP,desc=测速时附带显示节点出口国家与 IP
 node = input,"",type=string,tag=指定节点或策略组,desc=留空用入口节点；填写后以此为准，直连填 DIRECT

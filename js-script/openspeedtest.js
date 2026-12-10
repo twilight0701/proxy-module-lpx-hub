@@ -7,7 +7,7 @@
 //       节点上精度有限，mb 调大更准但更费流量、更占内存。
 
 const arg = (typeof $argument !== "undefined" && $argument && typeof $argument === "object") ? $argument : {};
-const MB = Math.min(32, Math.max(1, Number(arg.mb) || 5));
+const MB = Math.min(4, Math.max(1, Number(arg.mb) || 3));
 const BYTES = Math.floor(MB * 1000 * 1000);
 const DO_UPLOAD = arg.upload !== false;
 const SHOW_GEO = arg.showGeo !== false;
@@ -108,11 +108,14 @@ function flagOf(code) {
 function download(cb) {
   const params = baseParams();
   params.url = DL_URL;
-  params.timeout = 60000;
-  request("get", params, function (err, bytes, ms) {
-    if (err) return cb(err, null, 0);
-    if (bytes === 0) return cb("空响应", null, 0);
-    cb(null, (bytes * 8) / (ms / 1000) / 1e6, bytes);
+  params["binary-mode"] = false;
+  params.timeout = 30000;
+  const t0 = Date.now();
+  $httpClient.get(params, function (err, resp, data) {
+    const ms = Date.now() - t0;
+    if (err || !resp || resp.status < 200 || resp.status >= 300) return cb(err || ("HTTP " + (resp && resp.status)), null);
+    if (!data || data.length === 0) return cb("空响应", null);
+    cb(null, (BYTES * 8) / (ms / 1000) / 1e6);
   });
 }
 
@@ -121,8 +124,8 @@ function upload(cb) {
   const params = baseParams();
   params.url = UL_URL;
   params.headers["Content-Type"] = "application/octet-stream";
-  params.body = new Uint8Array(BYTES).fill(120);
-  params.timeout = 60000;
+  params.body = "0123456789abcdef".repeat(Math.ceil(BYTES / 16)).slice(0, BYTES);
+  params.timeout = 30000;
   request("post", params, function (err, bytes, ms, data) {
     if (err) return cb(err, null);
     cb(null, (BYTES * 8) / (ms / 1000) / 1e6);
@@ -136,7 +139,7 @@ ping(function (lat, latErr) {
     return finish(["测速失败：连不上测速服务器", "错误：" + String(latErr).slice(0, 100),
       NODE ? "节点 " + NODE + " 可能不通，换个节点试试" : "当前分流命中的策略可能不通，或从节点入口运行指定节点"], "连接失败");
   }
-  download(function (dlErr, down, downBytes) {
+  download(function (dlErr, down) {
     if (dlErr) return finish(["延迟 " + lat.avg + " ms", "下载测速失败：" + String(dlErr).slice(0, 100)], "下载失败");
     const doReport = function (up) {
       if (SHOW_GEO && !geoReady) {
