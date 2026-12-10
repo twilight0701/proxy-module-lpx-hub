@@ -6,8 +6,9 @@
 //       在「脚本」页直接运行 = 走当前分流规则命中的策略。
 // 注意：Loon $httpClient 的 timeout 单位是毫秒。
 
-const DL_BASE = "https://speed.cloudflare.com/__down?bytes=";
-const UL_URL = "https://speed.cloudflare.com/__up";
+let SCHEME = "https"; // TLS 握手失败时自动降级 http（部分 xhttp 节点在脚本流量下有此问题）
+function dlBase() { return SCHEME + "://speed.cloudflare.com/__down?bytes="; }
+function ulUrl() { return SCHEME + "://speed.cloudflare.com/__up"; }
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 // ---- 参数（来自插件 [Argument]，缺省值兜底）----
@@ -56,7 +57,7 @@ function downloadChunk(offset, size, timeoutMs, cb) {
     params.url = CUSTOM_URL + (CUSTOM_URL.includes("?") ? "&" : "?") + "r=" + Math.random().toString(36).slice(2);
     params.headers.Range = "bytes=" + offset + "-" + (offset + size - 1);
   } else {
-    params.url = DL_BASE + size;
+    params.url = dlBase() + size;
   }
   params.timeout = timeoutMs;
   const t0 = Date.now();
@@ -69,12 +70,20 @@ function downloadChunk(offset, size, timeoutMs, cb) {
   });
 }
 
-// 延迟：小请求两次取较快（Throne URL test 同款）
+// 延迟：小请求两次取较快（Throne URL test 同款）；https 全失败则降级 http 重试
 function latency(cb) {
   const samples = [];
   let lastErr = null;
   (function once(n) {
-    if (n <= 0) return cb(samples.length ? Math.min.apply(null, samples) : null, lastErr);
+    if (n <= 0) {
+      if (samples.length) return cb(Math.min.apply(null, samples), null);
+      if (SCHEME === "https" && !CUSTOM_URL) {
+        SCHEME = "http";
+        console.log("[节点测速] https 不通（" + String(lastErr).slice(0, 60) + "…），降级 http 重试");
+        return latency(cb);
+      }
+      return cb(null, lastErr);
+    }
     downloadChunk(0, 1, 8000, function (err, bytes, ms) {
       if (!err) samples.push(ms); else lastErr = err;
       once(n - 1);
@@ -129,7 +138,7 @@ function uploadTest(cb) {
     (function loop() {
       if (Date.now() >= deadline) return done();
       const params = baseParams();
-      params.url = UL_URL;
+      params.url = ulUrl();
       params.headers["Content-Type"] = "application/octet-stream";
       params.body = chunkBody;
       params.timeout = Math.max(3000, deadline - Date.now() + 5000);
@@ -154,7 +163,7 @@ function uploadTest(cb) {
 console.log("[节点测速] 模式 " + MODE + " · 每项 " + DURATION + " 秒 · " + THREADS + " 连接" + (NODE ? " · 节点 " + NODE : " · 当前分流") + (CUSTOM_URL ? " · 自定义地址" : ""));
 latency(function (lat, latErr) {
   if (lat === null) {
-    return finish(["测速失败：连不上测速服务器（" + latErr + "）",
+    return finish(["测速失败：连不上测速服务器", "错误：" + String(latErr).slice(0, 100),
       NODE ? "节点 " + NODE + " 可能不通，换个节点试试" : "当前分流命中的策略可能不通，或从节点入口运行指定节点"], "连接失败");
   }
   console.log("[节点测速] 延迟 " + lat + " ms");
