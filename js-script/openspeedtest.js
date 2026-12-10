@@ -43,7 +43,8 @@ function mbps(bytes, ms) { return ms > 0 ? (bytes * 8) / (ms / 1000) / 1e6 : 0; 
 function finish(lines, subtitle) {
   const content = lines.join("\n");
   console.log("[节点测速]\n" + content);
-  $notification.post("节点测速", subtitle, content);
+  // 点通知复制完整结果（官方 attach.clipboard）
+  $notification.post("节点测速", subtitle, content, { clipboard: content });
   // Generic 脚本返回 {title, content} 供入口界面弹窗展示，空 $done() 会弹 empty content
   $done({ title: "节点测速", content: content });
 }
@@ -84,7 +85,7 @@ function latency(cb) {
 // 固定时长多线程下载：每条连接循环拉分片，分片大小按速度自适应
 function downloadTest(cb) {
   const deadline = Date.now() + DURATION * 1000;
-  let total = 0, finished = 0, offset = 0, firstErr = null;
+  let total = 0, finished = 0, offset = 0, firstErr = null, lastLog = 0;
   const t0 = Date.now();
   function done() {
     if (++finished === THREADS) cb(total > 0 ? null : firstErr, total, Date.now() - t0);
@@ -102,6 +103,10 @@ function downloadTest(cb) {
           return done();
         }
         total += bytes;
+        if (Date.now() - lastLog > 1000) {
+          lastLog = Date.now();
+          console.log("[节点测速] 下载中… " + (total / 1048576).toFixed(1) + " MB · 约 " + fmt(mbps(total, Date.now() - t0)) + " Mbps");
+        }
         if (ms < 250 && chunk < 4 * 1024 * 1024) chunk *= 2;
         else if (ms > 1500 && chunk > 256 * 1024) chunk = Math.floor(chunk / 2);
         loop();
@@ -115,7 +120,7 @@ function downloadTest(cb) {
 function uploadTest(cb) {
   const deadline = Date.now() + DURATION * 1000;
   const chunkBody = new Uint8Array(512 * 1024).fill(120); // 512KB
-  let total = 0, finished = 0, firstErr = null;
+  let total = 0, finished = 0, firstErr = null, lastLog = 0;
   const t0 = Date.now();
   function done() {
     if (++finished === THREADS) cb(total > 0 ? null : firstErr, total, Date.now() - t0);
@@ -134,6 +139,10 @@ function uploadTest(cb) {
           return done();
         }
         total += chunkBody.length;
+        if (Date.now() - lastLog > 1000) {
+          lastLog = Date.now();
+          console.log("[节点测速] 上传中… " + (total / 1048576).toFixed(1) + " MB · 约 " + fmt(mbps(total, Date.now() - t0)) + " Mbps");
+        }
         loop();
       });
     })();
@@ -152,25 +161,47 @@ latency(function (lat, latErr) {
   const wantDown = MODE !== "仅上传" || CUSTOM_URL;
   const wantUp = MODE !== "仅下载" && !CUSTOM_URL;
 
-  function doUpload(down) {
-    if (!wantUp) return report(lat, down, null);
+  function doUpload(down, downBytes) {
+    if (!wantUp) return report(lat, down, null, downBytes, 0);
     uploadTest(function (err, bytes, ms) {
-      report(lat, down, err ? null : mbps(bytes, ms));
+      report(lat, down, err ? null : mbps(bytes, ms), downBytes, bytes);
     });
   }
 
-  if (!wantDown) return doUpload(null);
+  if (!wantDown) return doUpload(null, 0);
   downloadTest(function (err, bytes, ms) {
     if (err) return finish(["延迟 " + lat + " ms", "下载测速失败：" + err], "下载失败");
-    doUpload(mbps(bytes, ms));
+    doUpload(mbps(bytes, ms), bytes);
   });
 });
 
-function report(lat, down, up) {
+function report(lat, down, up, downBytes, upBytes) {
   const lines = [];
   if (down !== null) lines.push("下载 " + fmt(down) + " Mbps");
   if (MODE !== "仅下载" && !CUSTOM_URL) lines.push("上传 " + (up === null ? "测速失败" : fmt(up) + " Mbps"));
-  lines.push("延迟 " + lat + " ms" + (NODE ? " · " + NODE : ""));
-  lines.push("服务器 " + (CUSTOM_URL ? "自定义地址" : "Cloudflare") + " · " + THREADS + " 连接 · 总用时 " + ((Date.now() - START) / 1000).toFixed(1) + " 秒");
+  let where = NODE || "";
+  if (!where) {
+    // 脚本页直接运行时，显示当前 FINAL 策略，知道测的是谁（官方 $config.getConfig）
+    try {
+      const cfg = JSON.parse($config.getConfig() || "{}");
+      where = cfg.final ? "当前分流 · FINAL " + cfg.final : "当前分流";
+    } catch (e) { where = "当前分流"; }
+  }
+  lines.push("延迟 " + lat + " ms · " + where);
+  lines.push("用量 ↓" + (downBytes / 1048576).toFixed(1) + " MB ↑" + (upBytes / 1048576).toFixed(1) + " MB · " + THREADS + " 连接 · 总用时 " + ((Date.now() - START) / 1000).toFixed(1) + " 秒");
+  // 与上次同节点结果对比（官方 $persistentStore）
+  try {
+    const key = "speedtest:" + (NODE || "current");
+    const prev = JSON.parse($persistentStore.read(key) || "null");
+    if (prev && prev.down) {
+      lines.push("上次 ↓" + fmt(prev.down) + " Mbps" + (prev.up ? " ↑" + fmt(prev.up) + " Mbps" : "") + " · " + prev.time);
+    }
+    const now = new Date();
+    const pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    $persistentStore.write(JSON.stringify({
+      down: down, up: up,
+      time: pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes())
+    }), key);
+  } catch (e) {}
   finish(lines, (down !== null ? "↓ " + fmt(down) + " Mbps" : "") + (up !== null && up !== undefined ? " · ↑ " + fmt(up) + " Mbps" : ""));
 }
