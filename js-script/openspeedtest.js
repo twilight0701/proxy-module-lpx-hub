@@ -6,9 +6,11 @@
 //       和 openspeedtest.com 网页版用的是同一套端点。流量走当前分流规则，
 //       想测某个节点就从那个节点的入口运行，或先把全局策略切到它。
 
-const HOST = "https://openspeedtest.com";
-const DL_URL = HOST + "/downloading";
-const UL_URL = HOST + "/upload";
+// openspeedtest.com 本站不提供测速文件，网页版实际用的是下面两个端点
+// （从其 /connect 接口返回的服务器列表确认），且必须带 Referer，否则 403。
+const DL_URL = "https://open.cachefly.net/downloading";
+const UL_URL = "https://upload.openspeedtest.com/upload";
+const REFERER = "https://openspeedtest.com/";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 const START = Date.now();
@@ -19,7 +21,7 @@ try {
 } catch (e) {}
 
 function reqParams(extra) {
-  const params = { headers: { "User-Agent": UA, "Cache-Control": "no-cache" }, timeout: 30 };
+  const params = { headers: { "User-Agent": UA, "Cache-Control": "no-cache", Referer: REFERER }, timeout: 30 };
   if (NODE) params.node = NODE;
   return Object.assign(params, extra || {});
 }
@@ -27,7 +29,7 @@ function reqParams(extra) {
 // 单次 GET 下载指定字节范围，回调 (err, bytes, ms)
 function downloadSlice(offset, size, timeoutSec, cb) {
   const url = DL_URL + "?r=" + Math.random().toString(36).slice(2);
-  const headers = { "User-Agent": UA, "Cache-Control": "no-cache", Range: "bytes=" + offset + "-" + (offset + size - 1) };
+  const headers = { "User-Agent": UA, "Cache-Control": "no-cache", Referer: REFERER, Range: "bytes=" + offset + "-" + (offset + size - 1) };
   const params = { url: url, headers: headers, timeout: timeoutSec };
   if (NODE) params.node = NODE;
   const t0 = Date.now();
@@ -81,14 +83,15 @@ function finish(lines, subtitle) {
 function ping(times, acc, cb) {
   if (times <= 0) return cb(acc.length ? Math.min.apply(null, acc) : null);
   downloadSlice(0, 1, 10, function (err, bytes, ms) {
-    if (!err) acc.push(ms);
+    if (!err) acc.push(ms); else lastPingErr = err;
     ping(times - 1, acc, cb);
   });
 }
 
+let lastPingErr = null;
 ping(3, [], function (latency) {
   if (latency === null) {
-    return finish(["测速失败：连不上 openspeedtest.com", "检查节点是否可用，或换个节点再试"], "连接失败");
+    return finish(["测速失败：连不上测速服务器", "错误：" + lastPingErr, "检查节点是否可用，或换个节点再试"], "连接失败");
   }
   console.log("[OpenSpeedTest] 延迟 " + latency + " ms，开始下载测速…");
 
@@ -134,7 +137,7 @@ function upload(latency, down) {
 
   const params = reqParams({
     url: UL_URL + "?r=" + Math.random().toString(36).slice(2),
-    headers: { "User-Agent": UA, "Content-Type": "application/octet-stream" },
+    headers: { "User-Agent": UA, "Content-Type": "application/octet-stream", Referer: REFERER },
     body: body,
     timeout: 40
   });
