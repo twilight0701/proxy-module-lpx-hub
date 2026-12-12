@@ -1,0 +1,22 @@
+#!name = 游民星空去广告@twilight0701
+#!desc = 移除游民星空 App 开屏广告与列表广告（摘自 fmz200 广告拦截合集 2026-11-25 版，单独拆分以减小体积）
+#!author = fmz200（摘录整理 twilight0701）
+#!homepage = https://github.com/twilight0701/proxy-module-lpx-hub
+#!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Advertising.png
+#!source = cdc678212e3288923fb1e94ea276ff8f9bfc5295d2223ffd32288e8c009dfbb5
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-12
+#!category = 去广告
+#!tag = 去广告,游民星空,gamersky
+
+[Rule]
+DOMAIN-SUFFIX,ja.gamersky.com,REJECT
+DOMAIN-SUFFIX,ja1.gamersky.com,REJECT
+
+[Rewrite]
+request if ${url} ~= /^http:\/\/.+\.gamersky\.com\/.+\/adSystem\/ad\/.+/i then reject_dict(200)
+request if ${url} ~= /https:\/\/.+\.gamersky.com\/v1\/statisticAd/i then reject_dict(200)
+response if ${url} ~= /http:\/\/.+\.gamersky.com\/.+\/lists\/getListElements/i then response.json.jq(".listElements |= map(select(has(\"adCategory\") | not))")
+
+[MitM]
+hostname = *.gamersky.com
