@@ -1,0 +1,18 @@
+#!name=养基宝去广告@twilight0701
+#!desc=拦截新抓包确认的养基宝开屏广告配置、广告上报与试玩广告资源
+#!author=twilight0701
+#!homepage=https://github.com/twilight0701/proxy-module-lpx-hub
+#!category=去广告
+
+[Rule]
+DOMAIN,guanggao-prod.cn-shanghai.log.aliyuncs.com,REJECT
+
+[URL Rewrite]
+^https?:\/\/app-api\.yangjibao\.com\/content\/v1\/ad\/events(?:\?.*)?$ - reject
+^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/play-comp\/playable-component-sdk\/package\.ugen\.json(?:\?.*)?$ - reject
+
+[Script]
+yangjibao-ad = type=http-response, pattern=^https?:\/\/app-api\.yangjibao\.com\/content\/v1\/ad\/config(?:\?.*)?$, script-path=https://raw.githubusercontent.com/twilight0701/proxy-module-lpx-hub/main/js-script/yangjibao.js, requires-body=true, timeout=10
+
+[MITM]
+hostname = %APPEND% app-api.yangjibao.com, lf-cdn-tos.bytescm.com
