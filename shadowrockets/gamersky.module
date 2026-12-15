@@ -1,0 +1,35 @@
+#!name=游民星空去开屏广告@twilight0701
+#!desc=根据 2026-12-15 游民星空启动抓包整理；拦截观察到的广告 SDK、广告竞价及广告素材域名，并补 fmz200 合集中的 ja/ja1.gamersky.com。广告 SDK 域名为通用域名，可能同时影响其他应用内广告，与秋风等聚合去广告规则有重叠。
+#!author=twilight0701
+#!category=去广告
+
+[Rule]
+# 游民星空自有广告域名（fmz200 合集摘录）
+DOMAIN-SUFFIX,ja.gamersky.com,REJECT
+DOMAIN-SUFFIX,ja1.gamersky.com,REJECT
+
+# AnyThink：抓包中 api / ujoy / tk / adx-bj 均有连接
+DOMAIN-SUFFIX,anythinktech.com,REJECT
+
+# 腾讯优量汇：抓包中出现 gdt.qq.com、sdk.e.qq.com 相关请求
+DOMAIN-SUFFIX,gdt.qq.com,REJECT
+DOMAIN,sdk.e.qq.com,REJECT
+DOMAIN,sdkquic.e.qq.com,REJECT
+DOMAIN-SUFFIX,ugdtimg.com,REJECT
+
+# 1RTB：SDK 与广告 CDN
+DOMAIN-SUFFIX,1rtb.net,REJECT
+DOMAIN-SUFFIX,1rtb.com,REJECT
+
+# AdnPlus：广告 API、ADX / SSP 跟踪
+DOMAIN-SUFFIX,adn-plus.com.cn,REJECT
+
+# 倍孜广告 SDK
+DOMAIN-SUFFIX,beizi.biz,REJECT
+
+# 字节跳动穿山甲 / GroMore
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN,www.pangolin-dsp-toutiao.com,REJECT
