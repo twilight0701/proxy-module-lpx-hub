@@ -25,12 +25,15 @@ function Header(props: { s: Snapshot | null; compact?: boolean }) {
   const s = props.s
   return (
     <HStack spacing={7}>
-      <ZStack frame={{ width: 25, height: 25 }}>
-        <Circle fill={C.blue as any} />
-        <Image systemName="paperplane.fill" font={11} foregroundStyle="#FFFFFF" />
-      </ZStack>
+      <Image
+        imageUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/78/ee/a1/78eea1a5-a35f-b539-eecc-bfa4fcc81449/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg"
+        resizable
+        scaleToFit
+        frame={{ width: 25, height: 25 }}
+        clipShape={{ type: "rect", cornerRadius: 6 }}
+      />
       <HStack spacing={5}>
-        <Text font={14} bold foregroundStyle={C.text} lineLimit={1}>{props.compact ? "Radar" : "Shadowrocket"}</Text>
+        <Text font={14} fontWeight="semibold" foregroundStyle={"rgba(0,0,0,0.48)" as any} lineLimit={1}>{props.compact ? "Radar" : "Shadowrocket"}</Text>
         <Circle fill={(s ? C.green : C.red) as any} frame={{ width: 7, height: 7 }} />
       </HStack>
       <Spacer minLength={0} />
@@ -85,30 +88,30 @@ function CoreRow(props: { s: Snapshot }) {
           {s.score}<Text font={8} foregroundStyle={C.sub}> {s.ipTypeLabel}</Text>
         </Text>
       </VStack>
-      <VStack alignment="leading" spacing={3} frame={{ width: 66, alignment: "leading" }}>
+      <VStack alignment="leading" spacing={3} frame={{ width: 58, alignment: "leading" }}>
         <HStack spacing={3}>
           <Image systemName="bolt.fill" font={10} foregroundStyle={meta.color as any} />
           <Text font={9} foregroundStyle={C.sub}>延迟 {meta.label}</Text>
         </HStack>
-        <Text font={12} bold monospacedDigit foregroundStyle={C.text} lineLimit={1}>
+        <Text font={10} bold monospacedDigit foregroundStyle={C.text} lineLimit={1}>
           {s.latencyMs != null ? `${s.latencyMs} ms` : "超时"}
         </Text>
-        <ZStack alignment="leading" frame={{ height: 4 }}>
-          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 62, height: 4 }} />
-          <RoundedRectangle cornerRadius={2} fill={meta.color as any} frame={{ width: Math.round(62 * meta.ratio), height: 4 }} />
+        <ZStack alignment="leading" frame={{ height: 3 }}>
+          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 52, height: 3 }} />
+          <RoundedRectangle cornerRadius={2} fill={meta.color as any} frame={{ width: Math.round(52 * meta.ratio), height: 3 }} />
         </ZStack>
       </VStack>
-      <VStack alignment="leading" spacing={3} frame={{ width: 62, alignment: "leading" }}>
+      <VStack alignment="leading" spacing={3} frame={{ width: 56, alignment: "leading" }}>
         <HStack spacing={3}>
           <Image systemName="gauge.with.dots.needle.50percent" font={10} foregroundStyle={C.blue as any} />
           <Text font={9} foregroundStyle={C.sub}>节点速率</Text>
         </HStack>
-        <Text font={12} bold monospacedDigit foregroundStyle={C.blue as any} lineLimit={1} minScaleFactor={0.75}>
+        <Text font={10} bold monospacedDigit foregroundStyle={C.blue as any} lineLimit={1} minScaleFactor={0.75}>
           {s.speedMbps != null ? `${s.speedMbps} Mbps` : "— Mbps"}
         </Text>
-        <ZStack alignment="leading" frame={{ height: 4 }}>
-          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 58, height: 4 }} />
-          <RoundedRectangle cornerRadius={2} fill={C.blue as any} frame={{ width: Math.round(58 * Math.min(1, (s.speedMbps ?? 0) / 50)), height: 4 }} />
+        <ZStack alignment="leading" frame={{ height: 3 }}>
+          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 50, height: 3 }} />
+          <RoundedRectangle cornerRadius={2} fill={C.blue as any} frame={{ width: Math.round(50 * Math.min(1, (s.speedMbps ?? 0) / 50)), height: 3 }} />
         </ZStack>
       </VStack>
     </HStack>
@@ -202,9 +205,9 @@ function ServiceTile(props: { item: ServiceResult }) {
         frame={{ width: 11, height: 11 }}
       />
       <Text
-        font={9}
+        font={6}
         fontWeight="semibold"
-        foregroundStyle={(item.state === "ok" ? C.text : stateColor(item.state)) as any}
+        foregroundStyle={(item.state === "ok" ? "rgba(60,60,67,0.55)" : stateColor(item.state)) as any}
         lineLimit={1}
         minScaleFactor={0.8}
       >

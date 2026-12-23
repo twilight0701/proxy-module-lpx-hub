@@ -51,3 +51,7 @@ Shadowrocket 不开放流量统计、请求数、内存、策略组读取/切换
 ## v2.3.0（认可版）
 - 中间加粗数值 12pt；底部瓷砖无服务名，Qure Color 图标 11pt + 国旗中文国家 9pt
 - 图标源：raw.githubusercontent.com/Koolson/Qure（Gemini 无此图标，用 AI.png）
+
+## v2.4.0
+- 左上角小火箭官方图标，标题调浅；延迟/速率数值 10pt、进度条细短
+- 底部国家字 6pt 调浅
