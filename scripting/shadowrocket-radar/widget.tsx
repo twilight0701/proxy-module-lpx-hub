@@ -84,9 +84,12 @@ function CoreRow(props: { s: Snapshot }) {
           <Image systemName="shield.checkered" font={10} foregroundStyle={scoreColor(s.score) as any} />
           <Text font={9} foregroundStyle={C.sub}>纯净度</Text>
         </HStack>
-        <Text font={12} bold monospacedDigit foregroundStyle={scoreColor(s.score) as any} lineLimit={1}>
-          {s.score}<Text font={8} foregroundStyle={C.sub}> {s.ipTypeLabel}</Text>
-        </Text>
+        <HStack alignment="bottom" spacing={3}>
+          <Text font={12} bold monospacedDigit foregroundStyle={scoreColor(s.score) as any} lineLimit={1}>
+            {`${s.score}`}
+          </Text>
+          <Text font={8} foregroundStyle={C.sub} lineLimit={1}>{s.ipTypeLabel}</Text>
+        </HStack>
       </VStack>
       <VStack alignment="leading" spacing={3} frame={{ width: 58, alignment: "leading" }}>
         <HStack spacing={3}>
@@ -195,7 +198,7 @@ function ServiceTile(props: { item: ServiceResult }) {
       alignment="leading"
       spacing={3}
       padding={{ horizontal: 7, vertical: 5 }}
-      frame={{ maxWidth: "infinity", alignment: "leading" }}
+      frame={{ maxWidth: "infinity", height: 36, alignment: "leading" }}
       background={<RoundedRectangle cornerRadius={10} style="continuous" fill={C.card} />}
     >
       <Image
@@ -203,6 +206,11 @@ function ServiceTile(props: { item: ServiceResult }) {
         resizable
         scaleToFit
         frame={{ width: 11, height: 11 }}
+        placeholder={
+          <VStack frame={{ width: 11, height: 11, alignment: "center" }}>
+            <Text font={8} bold foregroundStyle={item.color as any}>{item.letter}</Text>
+          </VStack>
+        }
       />
       <Text
         font={6}
@@ -288,14 +296,13 @@ function MediumView(props: { s: Snapshot }) {
   return (
     <VStack
       alignment="leading"
-      spacing={9}
-      padding={{ top: 10, bottom: 11, leading: 12, trailing: 12 }}
+      spacing={13}
+      padding={{ top: 13, bottom: 13, leading: 12, trailing: 12 }}
       frame={{ width: Widget.displaySize.width, height: Widget.displaySize.height, alignment: "topLeading" }}
       background="#FFFFFF"
     >
       <Header s={s} />
       <CoreRow s={s} />
-      <Spacer minLength={0} />
       <HStack spacing={7}>
         {all.map(item => (
           <ServiceTile key={item.name} item={item} />
