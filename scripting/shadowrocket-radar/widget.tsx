@@ -30,22 +30,22 @@ function Header(props: { s: Snapshot | null; compact?: boolean }) {
         image={UIImage.fromBase64String(ICON_BASE64.Shadowrocket) as any}
         resizable
         scaleToFit
-        frame={{ width: 25, height: 25 }}
+        frame={{ width: 28, height: 28 }}
         clipShape={{ type: "rect", cornerRadius: 6 }}
       />
       <HStack spacing={5}>
-        <Text font={14} fontWeight="semibold" foregroundStyle={"rgba(0,0,0,0.48)" as any} lineLimit={1}>{props.compact ? "Radar" : "Shadowrocket"}</Text>
-        <Circle fill={(s ? C.green : C.red) as any} frame={{ width: 7, height: 7 }} />
+        <Text font={18} bold foregroundStyle={"rgba(0,0,0,0.72)" as any} lineLimit={1}>{props.compact ? "Radar" : "Shadowrocket"}</Text>
+        <Circle fill={(s ? C.green : C.red) as any} frame={{ width: 8, height: 8 }} />
       </HStack>
       <Spacer minLength={0} />
-      <Text font={10} monospacedDigit foregroundStyle={C.sub}>{s ? `${timeText(s.updatedAt)} 更新` : "—"}</Text>
+      <Text font={12} monospacedDigit foregroundStyle={C.sub}>{s ? `${timeText(s.updatedAt)} 更新` : "—"}</Text>
       <Button intent={RefreshIntent(undefined)} buttonStyle="plain">
         <Image
           systemName="arrow.clockwise"
           font={11}
           fontWeight="semibold"
           foregroundStyle={C.blue as any}
-          frame={{ width: 21, height: 21 }}
+          frame={{ width: 26, height: 26 }}
           background={<Capsule fill={C.chip} />}
         />
       </Button>
@@ -53,11 +53,11 @@ function Header(props: { s: Snapshot | null; compact?: boolean }) {
         <Link url="shadowrocket://toggle">
           <HStack
             spacing={3}
-            padding={{ horizontal: 8, vertical: 4 }}
+            padding={{ horizontal: 11, vertical: 6 }}
             background={<Capsule fill={C.blue as any} />}
           >
             <Image systemName="power" font={10} fontWeight="semibold" foregroundStyle="#FFFFFF" />
-            <Text font={10} fontWeight="semibold" foregroundStyle="#FFFFFF">开关</Text>
+            <Text font={12} fontWeight="semibold" foregroundStyle="#FFFFFF">开关</Text>
             <Image systemName="chevron.right" font={9} foregroundStyle="#FFFFFF" />
           </HStack>
         </Link>
@@ -70,52 +70,52 @@ function CoreRow(props: { s: Snapshot }) {
   const s = props.s
   const meta = latencyMeta(s.latencyMs)
   return (
-    <HStack alignment="center" spacing={9}>
+    <HStack alignment="top" spacing={12}>
       <VStack alignment="leading" spacing={2} frame={{ maxWidth: "infinity", alignment: "leading" }}>
         <HStack spacing={4}>
           <Image systemName="arrow.down.circle.fill" font={11} foregroundStyle={C.green as any} />
-          <Text font={9} foregroundStyle={C.sub}>代理出口 · {flagEmoji(s.countryCode)} {s.countryCode} {s.city}</Text>
+          <Text font={11} foregroundStyle={C.sub}>代理出口 · {flagEmoji(s.countryCode)} {s.countryCode} {s.city}</Text>
         </HStack>
-        <Text font={12} bold monospacedDigit foregroundStyle={C.text} lineLimit={1} minScaleFactor={0.7}>
+        <Text font={16} bold monospacedDigit foregroundStyle={C.text} lineLimit={1} minScaleFactor={0.65}>
           {s.ip || "未连接"}
         </Text>
       </VStack>
       <VStack alignment="leading" spacing={2} frame={{ width: 50, alignment: "leading" }}>
         <HStack spacing={3}>
           <Image systemName="shield.checkered" font={10} foregroundStyle={scoreColor(s.score) as any} />
-          <Text font={9} foregroundStyle={C.sub}>纯净度</Text>
+          <Text font={11} foregroundStyle={C.sub}>纯净度</Text>
         </HStack>
         <HStack alignment="bottom" spacing={3}>
-          <Text font={12} bold monospacedDigit foregroundStyle={scoreColor(s.score) as any} lineLimit={1}>
+          <Text font={16} bold monospacedDigit foregroundStyle={scoreColor(s.score) as any} lineLimit={1}>
             {`${s.score}`}
           </Text>
-          <Text font={8} foregroundStyle={C.sub} lineLimit={1}>{s.ipTypeLabel}</Text>
+          <Text font={10} foregroundStyle={C.sub} lineLimit={1}>{s.ipTypeLabel}</Text>
         </HStack>
       </VStack>
-      <VStack alignment="leading" spacing={3} frame={{ width: 58, alignment: "leading" }}>
+      <VStack alignment="leading" spacing={3} frame={{ width: 64, alignment: "leading" }}>
         <HStack spacing={3}>
           <Image systemName="bolt.fill" font={10} foregroundStyle={meta.color as any} />
-          <Text font={9} foregroundStyle={C.sub}>延迟 {meta.label}</Text>
+          <Text font={11} foregroundStyle={C.sub}>延迟</Text>
         </HStack>
-        <Text font={10} bold monospacedDigit foregroundStyle={C.text} lineLimit={1}>
+        <Text font={16} bold monospacedDigit foregroundStyle={C.text} lineLimit={1} minScaleFactor={0.7}>
           {s.latencyMs != null ? `${s.latencyMs} ms` : "超时"}
         </Text>
-        <ZStack alignment="leading" frame={{ height: 3 }}>
-          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 52, height: 3 }} />
-          <RoundedRectangle cornerRadius={2} fill={meta.color as any} frame={{ width: Math.round(52 * meta.ratio), height: 3 }} />
+        <ZStack alignment="leading" frame={{ height: 5 }}>
+          <RoundedRectangle cornerRadius={3} fill={C.chip} frame={{ width: 60, height: 5 }} />
+          <RoundedRectangle cornerRadius={2} fill={meta.color as any} frame={{ width: Math.round(60 * meta.ratio), height: 5 }} />
         </ZStack>
       </VStack>
-      <VStack alignment="leading" spacing={3} frame={{ width: 56, alignment: "leading" }}>
+      <VStack alignment="leading" spacing={3} frame={{ width: 62, alignment: "leading" }}>
         <HStack spacing={3}>
           <Image systemName="gauge.with.dots.needle.50percent" font={10} foregroundStyle={C.blue as any} />
-          <Text font={9} foregroundStyle={C.sub}>节点速率</Text>
+          <Text font={11} foregroundStyle={C.sub}>节点速率</Text>
         </HStack>
-        <Text font={10} bold monospacedDigit foregroundStyle={C.blue as any} lineLimit={1} minScaleFactor={0.75}>
+        <Text font={16} bold monospacedDigit foregroundStyle={C.text} lineLimit={1} minScaleFactor={0.65}>
           {s.speedMbps != null ? `${s.speedMbps} Mbps` : "— Mbps"}
         </Text>
-        <ZStack alignment="leading" frame={{ height: 3 }}>
-          <RoundedRectangle cornerRadius={2} fill={C.chip} frame={{ width: 50, height: 3 }} />
-          <RoundedRectangle cornerRadius={2} fill={C.blue as any} frame={{ width: Math.round(50 * Math.min(1, (s.speedMbps ?? 0) / 50)), height: 3 }} />
+        <ZStack alignment="leading" frame={{ height: 5 }}>
+          <RoundedRectangle cornerRadius={3} fill={C.chip} frame={{ width: 58, height: 5 }} />
+          <RoundedRectangle cornerRadius={2} fill={C.blue as any} frame={{ width: Math.round(58 * Math.min(1, (s.speedMbps ?? 0) / 50)), height: 5 }} />
         </ZStack>
       </VStack>
     </HStack>
@@ -198,20 +198,20 @@ function ServiceTile(props: { item: ServiceResult; width: number }) {
   return (
     <VStack
       alignment="leading"
-      spacing={4}
-      padding={{ horizontal: 8, vertical: 7 }}
-      frame={{ width: props.width, height: 42, alignment: "topLeading" }}
-      background={<RoundedRectangle cornerRadius={12} style="continuous" fill={C.card} />}
+      spacing={7}
+      padding={{ horizontal: 10, vertical: 9 }}
+      frame={{ width: props.width, height: 52, alignment: "topLeading" }}
+      background={<RoundedRectangle cornerRadius={16} style="continuous" fill={C.card} />}
     >
       {icon ? (
-        <Image image={icon as any} resizable scaleToFit frame={{ width: 13, height: 13 }} />
+        <Image image={icon as any} resizable scaleToFit frame={{ width: 20, height: 20 }} />
       ) : (
         <Text font={10} bold foregroundStyle={item.color as any}>{item.letter}</Text>
       )}
       <Text
-        font={8}
+        font={11}
         fontWeight="semibold"
-        foregroundStyle={(item.state === "ok" ? "rgba(60,60,67,0.55)" : stateColor(item.state)) as any}
+        foregroundStyle={(item.state === "ok" ? C.text : stateColor(item.state)) as any}
         lineLimit={1}
         minScaleFactor={0.8}
       >
@@ -246,7 +246,7 @@ function SmallView(props: { s: Snapshot }) {
     >
       <Header s={s} compact />
       <VStack alignment="leading" spacing={3}>
-        <Text font={9} foregroundStyle={C.sub}>代理出口</Text>
+        <Text font={11} foregroundStyle={C.sub}>代理出口</Text>
         <Text font={16} bold foregroundStyle={C.text} lineLimit={1} minScaleFactor={0.7}>
           {flagEmoji(s.countryCode)} {s.countryCode} {s.city}
         </Text>
@@ -255,7 +255,7 @@ function SmallView(props: { s: Snapshot }) {
       <HStack spacing={12}>
         <VStack alignment="leading" spacing={0}>
           <Text font={18} bold monospacedDigit foregroundStyle={scoreColor(s.score) as any}>{s.score}</Text>
-          <Text font={9} foregroundStyle={C.sub}>纯净度</Text>
+          <Text font={11} foregroundStyle={C.sub}>纯净度</Text>
         </VStack>
         <VStack alignment="leading" spacing={0}>
           <Text font={18} bold monospacedDigit foregroundStyle={latencyMeta(s.latencyMs).color as any}>
@@ -292,16 +292,16 @@ function MediumView(props: { s: Snapshot }) {
   return (
     <VStack
       alignment="leading"
-      spacing={15}
-      padding={{ top: 14, bottom: 14, leading: 14, trailing: 14 }}
+      spacing={11}
+      padding={{ top: 12, bottom: 12, leading: 14, trailing: 14 }}
       frame={{ width: Widget.displaySize.width, height: Widget.displaySize.height, alignment: "topLeading" }}
       background="#FFFFFF"
     >
       <Header s={s} />
       <CoreRow s={s} />
-      <HStack spacing={7}>
+      <HStack spacing={8}>
         {all.map(item => (
-          <ServiceTile key={item.name} item={item} width={(Widget.displaySize.width - 28 - 4 * 7) / 5} />
+          <ServiceTile key={item.name} item={item} width={(Widget.displaySize.width - 28 - 4 * 8) / 5} />
         ))}
       </HStack>
     </VStack>
