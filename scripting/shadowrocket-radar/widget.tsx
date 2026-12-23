@@ -1,4 +1,5 @@
-import { Button, Capsule, Circle, HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, Widget, ZStack } from "scripting"
+import { Button, Capsule, Circle, HStack, Image, Link, RoundedRectangle, Spacer, Text, UIImage, VStack, Widget, ZStack } from "scripting"
+import { ICON_BASE64 } from "./icons"
 import { RefreshIntent } from "./app_intents"
 import type { ServiceResult, Snapshot } from "./radar"
 import { flagEmoji, loadCache, loadHistory, runCheck, saveCache, timeText } from "./radar"
@@ -26,7 +27,7 @@ function Header(props: { s: Snapshot | null; compact?: boolean }) {
   return (
     <HStack spacing={7}>
       <Image
-        imageUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/78/ee/a1/78eea1a5-a35f-b539-eecc-bfa4fcc81449/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/100x100bb.jpg"
+        image={UIImage.fromBase64String(ICON_BASE64.Shadowrocket) as any}
         resizable
         scaleToFit
         frame={{ width: 25, height: 25 }}
@@ -191,29 +192,24 @@ const ICON_FILE: Record<string, string> = {
   Gemini: "AI.png",
 }
 
-function ServiceTile(props: { item: ServiceResult }) {
+function ServiceTile(props: { item: ServiceResult; width: number }) {
   const item = props.item
+  const icon = UIImage.fromBase64String(ICON_BASE64[item.name] || ICON_BASE64.Gemini)
   return (
     <VStack
       alignment="leading"
-      spacing={3}
-      padding={{ horizontal: 7, vertical: 5 }}
-      frame={{ maxWidth: "infinity", height: 36, alignment: "leading" }}
-      background={<RoundedRectangle cornerRadius={10} style="continuous" fill={C.card} />}
+      spacing={4}
+      padding={{ horizontal: 8, vertical: 7 }}
+      frame={{ width: props.width, height: 42, alignment: "topLeading" }}
+      background={<RoundedRectangle cornerRadius={12} style="continuous" fill={C.card} />}
     >
-      <Image
-        imageUrl={`${QURE}/${ICON_FILE[item.name] || "AI.png"}`}
-        resizable
-        scaleToFit
-        frame={{ width: 11, height: 11 }}
-        placeholder={
-          <VStack frame={{ width: 11, height: 11, alignment: "center" }}>
-            <Text font={8} bold foregroundStyle={item.color as any}>{item.letter}</Text>
-          </VStack>
-        }
-      />
+      {icon ? (
+        <Image image={icon as any} resizable scaleToFit frame={{ width: 13, height: 13 }} />
+      ) : (
+        <Text font={10} bold foregroundStyle={item.color as any}>{item.letter}</Text>
+      )}
       <Text
-        font={6}
+        font={8}
         fontWeight="semibold"
         foregroundStyle={(item.state === "ok" ? "rgba(60,60,67,0.55)" : stateColor(item.state)) as any}
         lineLimit={1}
@@ -296,8 +292,8 @@ function MediumView(props: { s: Snapshot }) {
   return (
     <VStack
       alignment="leading"
-      spacing={13}
-      padding={{ top: 13, bottom: 13, leading: 12, trailing: 12 }}
+      spacing={15}
+      padding={{ top: 14, bottom: 14, leading: 14, trailing: 14 }}
       frame={{ width: Widget.displaySize.width, height: Widget.displaySize.height, alignment: "topLeading" }}
       background="#FFFFFF"
     >
@@ -305,7 +301,7 @@ function MediumView(props: { s: Snapshot }) {
       <CoreRow s={s} />
       <HStack spacing={7}>
         {all.map(item => (
-          <ServiceTile key={item.name} item={item} />
+          <ServiceTile key={item.name} item={item} width={(Widget.displaySize.width - 28 - 4 * 7) / 5} />
         ))}
       </HStack>
     </VStack>
@@ -334,7 +330,7 @@ function LargeView(props: { s: Snapshot }) {
       </HStack>
       <HStack spacing={7}>
         {all.map(item => (
-          <ServiceTile key={item.name} item={item} />
+          <ServiceTile key={item.name} item={item} width={(Widget.displaySize.width - 28 - 4 * 7) / 5} />
         ))}
       </HStack>
       <HistoryCard history={loadHistory()} width={width} />
